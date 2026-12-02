@@ -76,6 +76,44 @@ impl Buf {
         }
     }
 
+    /// Write the shortest decimal that round-trips, with at most ten
+    /// fractional digits and without an exponent.
+    #[inline]
+    pub(crate) fn push_f64(&mut self, value: f64) {
+        if value as i32 as f64 == value {
+            self.push_int(value as i32);
+        } else {
+            self.push_decimal_f64(value);
+        }
+    }
+
+    #[inline(never)]
+    fn push_decimal_f64(&mut self, value: f64) {
+        self.limits.register_real(value as f32);
+
+        if !value.is_finite() {
+            use std::io::Write;
+            write!(self.inner, "{value}").unwrap();
+            return;
+        }
+
+        let mut decimal = value.to_string();
+        if decimal
+            .split_once('.')
+            .is_some_and(|(_, fraction)| fraction.len() > 10)
+        {
+            decimal = format!("{value:.10}");
+            let len = decimal.trim_end_matches('0').trim_end_matches('.').len();
+            decimal.truncate(len);
+        }
+
+        if decimal == "-0" {
+            decimal.remove(0);
+        }
+
+        self.extend(decimal.as_bytes());
+    }
+
     #[inline]
     pub(crate) fn extend_buf(&mut self, other: &Buf) {
         self.limits.merge(&other.limits);

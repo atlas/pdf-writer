@@ -73,6 +73,17 @@ impl Sealed for f32 {
 
 impl Primitive for f32 {}
 
+impl Sealed for f64 {
+    const STARTS_WITH_DELIMITER: bool = false;
+
+    #[inline]
+    fn write(self, buf: &mut Buf) {
+        buf.push_f64(self);
+    }
+}
+
+impl Primitive for f64 {}
+
 /// A string object (any byte sequence).
 ///
 /// This is written as `(Thing)`.
@@ -1618,9 +1629,9 @@ mod tests {
         test_primitive!(true, b"true");
         test_primitive!(false, b"false");
         test_primitive!(78, b"78");
-        test_primitive!(4.22, b"4.22");
-        test_primitive!(1.184e-7, b"0.0000001184");
-        test_primitive!(4.2e13, b"42000000000000");
+        test_primitive!(4.22_f32, b"4.22");
+        test_primitive!(1.184e-7_f32, b"0.0000001184");
+        test_primitive!(4.2e13_f32, b"42000000000000");
         test_primitive!(Ref::new(7), b"7 0 R");
         test_primitive!(Null, b"null");
 
@@ -1649,6 +1660,18 @@ mod tests {
         test_primitive!(Name(b"<A>"), br"/#3CA#3E");
         test_primitive!(Name(b"#"), br"/#23");
         test_primitive!(Name(b"\n"), br"/#0A");
+    }
+
+    #[test]
+    fn test_f64_numbers() {
+        test_primitive!(59.9139_f64, b"59.9139");
+        test_primitive!(-180.0_f64, b"-180");
+        test_primitive!(10.123456789012_f64, b"10.123456789");
+        test_primitive!(1.00000000006_f64, b"1.0000000001");
+        test_primitive!(2.99999999999_f64, b"3");
+        test_primitive!(1.184e-7_f64, b"0.0000001184");
+        test_primitive!(-1e-12_f64, b"0");
+        test_primitive!(4.2e13_f64, b"42000000000000");
     }
 
     #[test]
